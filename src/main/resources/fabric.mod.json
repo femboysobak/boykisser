@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "boykisser",
+  "version": "1.0.0",
+  "name": "Boykisser",
+  "description": "Boykisser randomly pops out of a random screen edge and barks at you for 2 seconds.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.boykisser.BoykisserMod"] },
+  "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}
