@@ -18,8 +18,11 @@ import net.minecraft.util.RandomSource;
 final class BoykisserOverlay implements HudElement {
     private static final Identifier TEX_IDLE = Identifier.fromNamespaceAndPath(
             BoykisserMod.MOD_ID, "textures/gui/boykisser.png");
+    // Barking frames: both have the eyes happily shut; one has the open mouth, the other the original "w"
     private static final Identifier TEX_BARK = Identifier.fromNamespaceAndPath(
             BoykisserMod.MOD_ID, "textures/gui/boykisser_bark.png");
+    private static final Identifier TEX_BARK_CLOSED = Identifier.fromNamespaceAndPath(
+            BoykisserMod.MOD_ID, "textures/gui/boykisser_bark_closed.png");
     // Native size of the original picture, used for aspect ratio and texture coordinates
     private static final int TEX_W = 442;
     private static final int TEX_H = 397;
@@ -45,7 +48,11 @@ final class BoykisserOverlay implements HudElement {
 
     private static final int BARK_INTERVAL = 10;          // a bark every 0.5 s
     private static final int BARK_COUNT = BARK_TICKS / BARK_INTERVAL;
-    private static final int MOUTH_OPEN_TICKS = 8;        // mouth stays open as long as the 0.4 s bark sounds
+    // Choppy stop-motion look: the face only changes every 5 ticks, i.e. 4 frames per second
+    private static final int BARK_FRAME_TICKS = 5;
+    private static final int BARK_FRAMES = BARK_TICKS / BARK_FRAME_TICKS;
+    // How much the head pops up while barking, as a fraction of the picture height
+    private static final float HEAD_LIFT = 0.05F;
 
     private final RandomSource random = RandomSource.create();
 
@@ -117,6 +124,7 @@ final class BoykisserOverlay implements HudElement {
         float drawW = drawH * ASPECT;
         int marginX = Math.max(4, guiW / 40);
         int marginY = Math.max(4, guiH / 24);
+        float liftPx = Math.round(drawH * HEAD_LIFT);
 
         // Resting spot near the chosen edge
         float fx;
@@ -125,7 +133,8 @@ final class BoykisserOverlay implements HudElement {
         int dy = 0;
         if (edge == 0 || edge == 2) {
             fx = marginX + along * Math.max(0.0F, guiW - drawW - 2 * marginX);
-            fy = edge == 0 ? marginY : guiH - drawH - marginY;
+            // At the top edge leave room for the head lift so the raised picture stays fully visible
+            fy = edge == 0 ? Math.max(marginY, liftPx + 2.0F) : guiH - drawH - marginY;
             dy = edge == 0 ? -1 : 1;
         } else {
             fy = marginY + along * Math.max(0.0F, guiH - drawH - 2 * marginY);
@@ -152,16 +161,23 @@ final class BoykisserOverlay implements HudElement {
             off = u * u;
         }
 
+        // Barking is a choppy low-fps cartoon: the frame only changes every 5 ticks (4 fps).
+        // While barking the eyes stay shut, the head is lifted (up in two steps, down in two steps)
+        // and the mouth alternates between the open bark frame and the closed "w" frame.
+        int local = age - SLIDE_IN_TICKS;
+        Identifier texture = TEX_IDLE;
+        float lift = 0.0F;
+        if (local >= 0 && local < BARK_TICKS) {
+            int frame = local / BARK_FRAME_TICKS;
+            texture = (frame & 1) == 0 ? TEX_BARK : TEX_BARK_CLOSED;
+            lift = (frame == 0 || frame == BARK_FRAMES - 1) ? 0.5F : 1.0F;
+        }
+
         float travel = Math.max(drawW, drawH) * 1.5F;
         int px = Math.round(fx + dx * off * travel);
-        int py = Math.round(fy + dy * off * travel);
+        int py = Math.round(fy + dy * off * travel - liftPx * lift);
         int pw = Math.round(drawW);
         int ph = Math.round(drawH);
-
-        // Mouth animation: open for the first half of each bark, closed otherwise
-        int local = age - SLIDE_IN_TICKS;
-        boolean mouthOpen = local >= 0 && local < BARK_TICKS && (local % BARK_INTERVAL) < MOUTH_OPEN_TICKS;
-        Identifier texture = mouthOpen ? TEX_BARK : TEX_IDLE;
 
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, px, py, 0.0F, 0.0F,
                 pw, ph, TEX_W, TEX_H, TEX_W, TEX_H);
