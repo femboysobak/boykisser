@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
 }
 
-version = '1.0.3'
+version = '1.0.4'
 group = 'dev.boykisser'
 
 base {

@@ -25,11 +25,10 @@ final class BoykisserOverlay implements HudElement {
     private static final int TEX_H = 397;
     private static final float ASPECT = TEX_W / (float) TEX_H;
 
-    // Vanilla wolf barks (classic + cute wolf sound variants, both present in 26.3)
+    // Custom bark taken from the user's recording (assets/boykisser/sounds.json lists bark1..bark5;
+    // the game picks one of the five real barks at random every time the event is played)
     private static final SoundEvent BARK = SoundEvent.createVariableRangeEvent(
-            Identifier.fromNamespaceAndPath("minecraft", "entity.wolf.ambient"));
-    private static final SoundEvent BARK_CUTE = SoundEvent.createVariableRangeEvent(
-            Identifier.fromNamespaceAndPath("minecraft", "entity.wolf_cute.ambient"));
+            Identifier.fromNamespaceAndPath(BoykisserMod.MOD_ID, "bark"));
 
     // First appearance after joining a world: 15-40 seconds
     private static final int FIRST_MIN_TICKS = 20 * 15;
@@ -46,7 +45,7 @@ final class BoykisserOverlay implements HudElement {
 
     private static final int BARK_INTERVAL = 10;          // a bark every 0.5 s
     private static final int BARK_COUNT = BARK_TICKS / BARK_INTERVAL;
-    private static final int MOUTH_OPEN_TICKS = 5;        // open mouth for 0.25 s on each bark
+    private static final int MOUTH_OPEN_TICKS = 8;        // mouth stays open as long as the 0.4 s bark sounds
 
     private final RandomSource random = RandomSource.create();
 
@@ -101,9 +100,8 @@ final class BoykisserOverlay implements HudElement {
     }
 
     private void playBark(Minecraft client) {
-        SoundEvent sound = random.nextBoolean() ? BARK_CUTE : BARK;
-        float pitch = 0.9F + random.nextFloat() * 0.25F;
-        client.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, 1.0F));
+        // Played at original pitch: the 5 bundled barks are already natural variants of the recording
+        client.getSoundManager().play(SimpleSoundInstance.forUI(BARK, 1.0F, 1.0F));
     }
 
     @Override
