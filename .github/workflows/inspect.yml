@@ -15,21 +15,26 @@ jobs:
       - name: inspect mc
         run: |
           J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.3.jar' | head -1)
-          C=$(find ~/.gradle/caches/fabric-loom/26.3 -name 'minecraft-client.jar' | head -1)
-          echo "===== SimpleTexture ====="
-          javap -c -p -classpath "$J" net.minecraft.client.renderer.texture.SimpleTexture | head -90 || true
-          echo "===== ReloadableTexture ====="
-          javap -c -p -classpath "$J" net.minecraft.client.renderer.texture.ReloadableTexture | head -90 || true
-          echo "===== client jar assets ====="
-          unzip -l "$C" | grep -iE 'sounds\.json|wolf.*\.ogg' | head -30 || true
-          echo "===== wolf sound keys ====="
-          unzip -p "$C" assets/minecraft/sounds.json 2>/dev/null | jq -r 'keys[]' 2>/dev/null | grep -i wolf | head -60 || true
-          echo "===== merged jar sounds ====="
-          M=$(find ~/.gradle/caches/fabric-loom/26.3 -name 'minecraft-merged.jar' | head -1)
-          unzip -l "$M" | grep -iE 'sounds\.json|wolf.*\.ogg' | head -20 || true
-          echo "===== wolf sound variant json ====="
-          unzip -l "$J" | grep -iE 'wolf_sound_variant|wolf.*sound' | head -20 || true
-          echo "===== wolf bark ogg in jar ====="
-          unzip -l "$J" | grep -iE 'wolf.*bark|bark.*wolf' | head -20 || true
-          echo "===== all wolf entries in jar ====="
-          unzip -l "$J" | grep -iE 'wolf' | grep -iE 'sound|ogg|json' | head -40 || true
+          echo "===== classic wolf sounds json ====="
+          unzip -p "$J" data/minecraft/wolf_sound_variant/classic.json || true
+          echo ""
+          echo "===== cute wolf sounds json ====="
+          unzip -p "$J" data/minecraft/wolf_sound_variant/cute.json || true
+          echo ""
+          echo "===== TextureContents.load ====="
+          javap -c -p -classpath "$J" net.minecraft.client.renderer.texture.TextureContents | awk '/static .*load\(|load\(/{p=1} p{print} /^$/{if(p){p=0; print "-----"}}' | head -80 || true
+          echo "===== ResourceManager getResource ====="
+          javap -c -p -classpath "$J" net.minecraft.server.packs.resources.ResourceManager | grep -iE 'getResource|FileNotFound|textures' | head -20 || true
+          echo "===== vanilla texture id strings ====="
+          for c in net.minecraft.client.gui.screens.TitleScreen net.minecraft.client.gui.screens.PauseScreen net.minecraft.client.gui.components.LogoRenderer; do
+            javap -c -p -classpath "$J" "$c" | grep -oE 'String [^ ]*textures[^ ]*' | head -10 || true
+          done
+          echo "===== GuiGraphicsExtractor texture callers ====="
+          for c in $(unzip -l "$J" | grep -E 'net/minecraft/client/gui/screens/.*\.class' | awk '{print $4}' | head -80); do
+            cls=$(echo "$c" | sed 's/\.class$//' | tr '/' '.')
+            javap -c -p -classpath "$J" "$cls" 2>/dev/null | grep -E 'ldc.*textures/' | head -2 || true
+          done | head -30 || true
+          echo "===== Hud element rendering ====="
+          javap -p -classpath "$J" net.minecraft.client.gui.Hud | grep -iE 'render|extract|layer' | head -20 || true
+          echo "===== SimpleSoundInstance forUI ====="
+          javap -c -p -classpath "$J" net.minecraft.client.resources.sounds.SimpleSoundInstance | awk '/forUI\(net.minecraft.sounds.SoundEvent, float, float\)/{p=1} p{print} /^$/{if(p){p=0; print "-----"}}' | head -40 || true
