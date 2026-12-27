@@ -16,7 +16,7 @@
 gradle build
 ```
 
-Готовый jar: `build/libs/boykisser-1.0.0.jar`.
+Готовый jar: `build/libs/boykisser-1.0.1.jar`.
 
 ## Установка
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "boykisser",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Boykisser",
   "description": "Boykisser randomly pops out of a random screen edge and barks at you for 2 seconds.",
   "environment": "client",
