@@ -15,28 +15,25 @@ jobs:
       - name: inspect mc
         run: |
           J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.3.jar' | head -1)
-          echo "===== GuiGraphicsExtractor innerBlit ====="
-          javap -c -p -classpath "$J" net.minecraft.client.gui.GuiGraphicsExtractor | awk '/private void innerBlit\(com.mojang.renderpearl.api.pipeline.RenderPipeline, net.minecraft.resources.Identifier/{p=1} p{print} /^$/{if(p){p=0; print "-----"}}' | head -220
-          echo "===== GuiGraphicsExtractor blit lvt ====="
-          javap -l -p -classpath "$J" net.minecraft.client.gui.GuiGraphicsExtractor | awk '/public void blit\(/{p=1} p{print} /LocalVariableTable/{if(p){}} /^$/{if(p){p=0; print "-----"}}' | grep -A 20 -E 'public void blit\((net.minecraft.resources.Identifier|com.mojang.renderpearl.api.pipeline.RenderPipeline, net.minecraft.resources.Identifier, int, int, float, float, int, int, int, int, int, int, int)' | head -80
-          echo "===== RenderPipelines GUI ====="
-          javap -p -classpath "$J" net.minecraft.client.renderer.RenderPipelines | grep -iE 'GUI'
-          echo "===== SoundEvent ====="
-          javap -p -classpath "$J" net.minecraft.sounds.SoundEvent
-          echo "===== WolfSoundVariant ====="
-          javap -p -classpath "$J" net.minecraft.world.entity.animal.wolf.WolfSoundVariant
-          echo "===== WolfSoundVariants ====="
-          javap -p -classpath "$J" net.minecraft.world.entity.animal.wolf.WolfSoundVariants
-          echo "===== WolfSoundVariants SoundSet ====="
-          javap -p -classpath "$J" 'net.minecraft.world.entity.animal.wolf.WolfSoundVariants$SoundSet'
-          echo "===== wolf sounds.json ====="
-          unzip -p "$J" assets/minecraft/sounds.json 2>/dev/null | jq -r 'keys[]' | grep -i wolf | head -60
-          echo "===== wolf sound files ====="
-          unzip -l "$J" | grep -iE 'sounds/.*wolf' | awk '{print $4}' | head -60
-      - name: inspect fabric
-        run: |
-          j=$(find ~/.gradle -name 'fabric-rendering-v1-*.jar' | grep -v sources | head -1)
-          echo "===== HudElementRegistry bytecode ====="
-          javap -c -p -classpath "$j" net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry | head -80
-          echo "===== VanillaHudElements static ====="
-          javap -c -p -classpath "$j" net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements | grep -E 'ldc|putstatic' | head -80
+          echo "===== TextureManager getTexture ====="
+          javap -c -p -classpath "$J" net.minecraft.client.renderer.texture.TextureManager | awk '/getTexture\(|getResourcePath\(/{p=1} p{print} /^$/{if(p){p=0; print "-----"}}' | head -140
+          echo "===== WolfSoundSet ====="
+          javap -p -classpath "$J" 'net.minecraft.world.entity.animal.wolf.WolfSoundVariant$WolfSoundSet'
+          echo "===== Wolf sound methods ====="
+          javap -p -classpath "$J" net.minecraft.world.entity.animal.wolf.Wolf | grep -iE 'sound|bark|ambient|growl|play' | head -40
+          echo "===== Wolf bytecode sound ====="
+          javap -c -p -classpath "$J" net.minecraft.world.entity.animal.wolf.Wolf | grep -iE 'SoundSet|SoundEvent|bark|ambientSound|getAmbientSound|playSound' | head -40
+          echo "===== jar assets ====="
+          unzip -l "$J" | grep -cE 'assets/'
+          unzip -l "$J" | grep -iE 'sounds\.json|wolf.*\.ogg' | head -30
+          echo "===== other 26.3 jars ====="
+          find ~/.gradle -name '*26.3*.jar' | head -20
+          echo "===== vanilla jars ====="
+          find ~/.gradle -path '*minecraft*' -name '*.jar' | grep -v sources | head -30
+          echo "===== VanillaPack / sounds ====="
+          for f in $(find ~/.gradle -name '*26.3*.jar' | grep -v sources | head -10); do
+            n=$(unzip -l "$f" 2>/dev/null | grep -c 'sounds.json')
+            echo "$f sounds.json=$n"
+          done
+          echo "===== blit callers identifier ====="
+          javap -c -p -classpath "$J" net.minecraft.client.gui.GuiGraphicsExtractor | grep -E 'textures/' | head -20
