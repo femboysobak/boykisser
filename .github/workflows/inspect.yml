@@ -15,25 +15,21 @@ jobs:
       - name: inspect mc
         run: |
           J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.3.jar' | head -1)
-          echo "===== TextureManager getTexture ====="
-          javap -c -p -classpath "$J" net.minecraft.client.renderer.texture.TextureManager | awk '/getTexture\(|getResourcePath\(/{p=1} p{print} /^$/{if(p){p=0; print "-----"}}' | head -140
-          echo "===== WolfSoundSet ====="
-          javap -p -classpath "$J" 'net.minecraft.world.entity.animal.wolf.WolfSoundVariant$WolfSoundSet'
-          echo "===== Wolf sound methods ====="
-          javap -p -classpath "$J" net.minecraft.world.entity.animal.wolf.Wolf | grep -iE 'sound|bark|ambient|growl|play' | head -40
-          echo "===== Wolf bytecode sound ====="
-          javap -c -p -classpath "$J" net.minecraft.world.entity.animal.wolf.Wolf | grep -iE 'SoundSet|SoundEvent|bark|ambientSound|getAmbientSound|playSound' | head -40
-          echo "===== jar assets ====="
-          unzip -l "$J" | grep -cE 'assets/'
-          unzip -l "$J" | grep -iE 'sounds\.json|wolf.*\.ogg' | head -30
-          echo "===== other 26.3 jars ====="
-          find ~/.gradle -name '*26.3*.jar' | head -20
-          echo "===== vanilla jars ====="
-          find ~/.gradle -path '*minecraft*' -name '*.jar' | grep -v sources | head -30
-          echo "===== VanillaPack / sounds ====="
-          for f in $(find ~/.gradle -name '*26.3*.jar' | grep -v sources | head -10); do
-            n=$(unzip -l "$f" 2>/dev/null | grep -c 'sounds.json')
-            echo "$f sounds.json=$n"
-          done
-          echo "===== blit callers identifier ====="
-          javap -c -p -classpath "$J" net.minecraft.client.gui.GuiGraphicsExtractor | grep -E 'textures/' | head -20
+          C=$(find ~/.gradle/caches/fabric-loom/26.3 -name 'minecraft-client.jar' | head -1)
+          echo "===== SimpleTexture ====="
+          javap -c -p -classpath "$J" net.minecraft.client.renderer.texture.SimpleTexture | head -90 || true
+          echo "===== ReloadableTexture ====="
+          javap -c -p -classpath "$J" net.minecraft.client.renderer.texture.ReloadableTexture | head -90 || true
+          echo "===== client jar assets ====="
+          unzip -l "$C" | grep -iE 'sounds\.json|wolf.*\.ogg' | head -30 || true
+          echo "===== wolf sound keys ====="
+          unzip -p "$C" assets/minecraft/sounds.json 2>/dev/null | jq -r 'keys[]' 2>/dev/null | grep -i wolf | head -60 || true
+          echo "===== merged jar sounds ====="
+          M=$(find ~/.gradle/caches/fabric-loom/26.3 -name 'minecraft-merged.jar' | head -1)
+          unzip -l "$M" | grep -iE 'sounds\.json|wolf.*\.ogg' | head -20 || true
+          echo "===== wolf sound variant json ====="
+          unzip -l "$J" | grep -iE 'wolf_sound_variant|wolf.*sound' | head -20 || true
+          echo "===== wolf bark ogg in jar ====="
+          unzip -l "$J" | grep -iE 'wolf.*bark|bark.*wolf' | head -20 || true
+          echo "===== all wolf entries in jar ====="
+          unzip -l "$J" | grep -iE 'wolf' | grep -iE 'sound|ogg|json' | head -40 || true
