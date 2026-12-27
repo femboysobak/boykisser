@@ -59,7 +59,7 @@ final class BoykisserOverlay implements HudElement {
             return;
         }
         // Do not count down and do not bark while a menu, inventory or chat is open
-        if (client.screen != null) {
+        if (!isPlaying(client)) {
             return;
         }
         if (age < 0) {
@@ -83,6 +83,11 @@ final class BoykisserOverlay implements HudElement {
         }
     }
 
+    // Mouse is grabbed only during normal gameplay (no menu, inventory, chat or pause)
+    private static boolean isPlaying(Minecraft client) {
+        return client.player != null && client.mouseHandler != null && client.mouseHandler.isMouseGrabbed();
+    }
+
     private void startEvent() {
         edge = random.nextInt(4);
         along = 0.08F + random.nextFloat() * 0.84F;
@@ -99,7 +104,7 @@ final class BoykisserOverlay implements HudElement {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft client = Minecraft.getInstance();
-        if (age < 0 || client.player == null || client.screen != null) {
+        if (age < 0 || !isPlaying(client)) {
             return;
         }
 
