@@ -15,29 +15,28 @@ jobs:
       - name: inspect mc
         run: |
           J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.3.jar' | head -1)
-          echo "===== GuiGraphicsExtractor ====="
-          javap -p -classpath "$J" net.minecraft.client.gui.GuiGraphicsExtractor
-          echo "===== Gui ====="
-          javap -p -classpath "$J" net.minecraft.client.gui.Gui | grep -iE 'class |GuiGraphicsExtractor|hud|overlay' | head -80
-          echo "===== SimpleSoundInstance ====="
-          javap -p -classpath "$J" net.minecraft.client.resources.sounds.SimpleSoundInstance
-          echo "===== SoundManager ====="
-          javap -p -classpath "$J" net.minecraft.client.sounds.SoundManager | grep -E 'public|protected' | head -40
-          echo "===== SoundEvents wolf ====="
-          javap -p -classpath "$J" net.minecraft.sounds.SoundEvents | grep -iE 'WOLF|BARK' | head -40
-          echo "===== ResourceManager ====="
-          javap -p -classpath "$J" net.minecraft.server.packs.resources.ResourceProvider | head -20
-          echo "===== GuiGraphicsExtractor blit bytecode ====="
-          javap -c -p -classpath "$J" net.minecraft.client.gui.GuiGraphicsExtractor | awk '/blit\(/{p=1} p{print} /^$/{if(p){p=0; print "-----"}}' | head -260
+          echo "===== GuiGraphicsExtractor innerBlit ====="
+          javap -c -p -classpath "$J" net.minecraft.client.gui.GuiGraphicsExtractor | awk '/private void innerBlit\(com.mojang.renderpearl.api.pipeline.RenderPipeline, net.minecraft.resources.Identifier/{p=1} p{print} /^$/{if(p){p=0; print "-----"}}' | head -220
+          echo "===== GuiGraphicsExtractor blit lvt ====="
+          javap -l -p -classpath "$J" net.minecraft.client.gui.GuiGraphicsExtractor | awk '/public void blit\(/{p=1} p{print} /LocalVariableTable/{if(p){}} /^$/{if(p){p=0; print "-----"}}' | grep -A 20 -E 'public void blit\((net.minecraft.resources.Identifier|com.mojang.renderpearl.api.pipeline.RenderPipeline, net.minecraft.resources.Identifier, int, int, float, float, int, int, int, int, int, int, int)' | head -80
+          echo "===== RenderPipelines GUI ====="
+          javap -p -classpath "$J" net.minecraft.client.renderer.RenderPipelines | grep -iE 'GUI'
+          echo "===== SoundEvent ====="
+          javap -p -classpath "$J" net.minecraft.sounds.SoundEvent
+          echo "===== WolfSoundVariant ====="
+          javap -p -classpath "$J" net.minecraft.world.entity.animal.wolf.WolfSoundVariant
+          echo "===== WolfSoundVariants ====="
+          javap -p -classpath "$J" net.minecraft.world.entity.animal.wolf.WolfSoundVariants
+          echo "===== WolfSoundVariants SoundSet ====="
+          javap -p -classpath "$J" 'net.minecraft.world.entity.animal.wolf.WolfSoundVariants$SoundSet'
+          echo "===== wolf sounds.json ====="
+          unzip -p "$J" assets/minecraft/sounds.json 2>/dev/null | jq -r 'keys[]' | grep -i wolf | head -60
+          echo "===== wolf sound files ====="
+          unzip -l "$J" | grep -iE 'sounds/.*wolf' | awk '{print $4}' | head -60
       - name: inspect fabric
         run: |
-          echo "===== FABRIC JARS ====="
-          find ~/.gradle -name 'fabric-*.jar' | grep -v sources | grep -iE 'rendering|api-0|sound' | head -20
-          for j in $(find ~/.gradle -name 'fabric-rendering-v1-*.jar' | grep -v sources | head -1); do
-            echo "===== $j ====="
-            unzip -l "$j" | grep -iE 'hud|Hud' | awk '{print $4}'
-            for C in $(unzip -l "$j" | grep -iE 'hud.*\.class' | awk '{print $4}' | sed 's/\.class$//' | tr '/' '.'); do
-              echo "----- $C -----"
-              javap -p -classpath "$j" "$C"
-            done
-          done | head -220
+          j=$(find ~/.gradle -name 'fabric-rendering-v1-*.jar' | grep -v sources | head -1)
+          echo "===== HudElementRegistry bytecode ====="
+          javap -c -p -classpath "$j" net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry | head -80
+          echo "===== VanillaHudElements static ====="
+          javap -c -p -classpath "$j" net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements | grep -E 'ldc|putstatic' | head -80
